@@ -442,5 +442,13 @@ check('F28 弹层标题行去掉，「收起」并进导航条', () => {
   assert.ok(cli.includes("props && props.onClose ? h('button', { className: 'sa-btn', onClick: props.onClose }, '收起') : null"), '收起要并进导航条');
   assert.ok(cli.includes('h(DashboardPanel, { onClose: function () { setOpen(false); } }))'), '弹层要传 onClose');
 });
+check('F29 弹层：头部固定、内容独立滚动', () => {
+  const cli = fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8');
+  assert.ok(cli.includes("h('div', { className: 'sa-scrollbody' },"), '内容要包进独立滚动区');
+  assert.ok(cli.includes("'.sa-pop > .sa-card{height:100%;min-height:0;"), '弹层卡片要撑满高度');
+  assert.ok(cli.includes("'.sa-pop .sa-scrollbody{flex:1 1 auto;min-height:0;overflow:auto;"), '滚动要落在内容区而不是整个弹层');
+  assert.ok(cli.includes('height:min(76vh,720px);'), '弹层要有确定高度，否则 flex 子项无法滚动');
+  assert.equal(cli.includes('max-height:min(76vh,720px);overflow:auto;'), false, '不该再让整个弹层滚动');
+});
 console.log('pass=' + pass + ' fail=' + fail);
 if (fail) process.exit(1);

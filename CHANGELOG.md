@@ -1,5 +1,21 @@
 # 更新记录
 
+## v0.9.6（2026-12-02）
+
+**需求**：弹层里滚动内容时顶部工具条会跟着抖一下，要固定住。
+
+**改动**
+
+1. 根因：整个 `.sa-pop` 是滚动容器，工具条用 `position:sticky` 挂在里面 —— 滚动时 sticky 元素进入/离开粘滞状态会有一次位移。
+2. 改成「固定头 + 独立滚动区」：工具条是卡片里的普通 flex 项，内容与页脚包进 `.sa-scrollbody`（`flex:1 1 auto; min-height:0; overflow:auto`），只有内容区滚动。
+3. 弹层高度从 `max-height` 改为确定值 `height:min(76vh,720px)`，否则 flex 子项没有可滚动的高度；外框改为 `overflow:hidden`，不再自己滚。
+4. 自检新增 F29（滚动区结构、卡片撑满、内容区滚动、确定高度）——共 53 项。
+
+**验证**
+
+1. `node tools/check-syntax.mjs` 11 项通过。
+2. `node test/features.mjs` 53 项通过；`node test/smoke.mjs` 双槽位正常（cssBytes 12108）。
+
 ## v0.9.5（2026-12-02）
 
 **需求**：弹层顶部那行「店铺数据看板 · 近 7 天」多余，删掉，「收起」并进同一条工具栏。
