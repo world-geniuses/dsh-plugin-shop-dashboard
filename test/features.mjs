@@ -413,5 +413,14 @@ check('F25 看板一次取数（不再分两批出现）', () => {
   const count = (ov.match(/buildDashboard\(/g) || []).length;
   assert.equal(count, 1, 'buildShopOverview 每家店只该算一次（现在 buildDashboard 调用数=' + count + '）');
 });
+check('F26 顶部两层布局，按钮改为无边框胶囊', () => {
+  const cli = fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8');
+  assert.ok(cli.includes("className: 'sa-navrow'"), '缺第一层容器');
+  assert.ok(cli.includes("className: 'sa-navrow sa-navrow2'"), '缺第二层容器');
+  assert.ok(cli.includes("className: 'sa-navact'"), '缺右侧操作区');
+  assert.ok(cli.includes("'.sa-nav .sa-tab,.sa-nav .sa-btn{height:26px;border-color:transparent;background:transparent;}'"), '缺无边框胶囊样式');
+  assert.ok(cli.includes("'.sa-navrow2{margin-top:8px;padding-top:8px;border-top:1px solid var(--sa-softer);}'"), '缺分隔线');
+  assert.ok(cli.includes('@media (max-width:920px){.sa-nav .sa-seglabel{display:none;}}'), '窄屏没有隐藏小标题');
+});
 console.log('pass=' + pass + ' fail=' + fail);
 if (fail) process.exit(1);
