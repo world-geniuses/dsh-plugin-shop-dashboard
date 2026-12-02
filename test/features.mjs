@@ -22,6 +22,7 @@ function check(name, fn) {
 }
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const dashMod = await import(pathToFileURL(path.join(root, 'lib/dashboard.mjs')).href);
 const consts = await import(pathToFileURL(path.join(root, 'lib/plugin-consts.mjs')).href);
 
 check('A1 包名正确', () => assert.equal(pkg.name, 'dsh-plugin-shop-dashboard'));
@@ -350,6 +351,41 @@ check('F19 路由与界面都接上了速览/贡献对比', () => {
   }
   assert.ok(cli.includes('尚未采集数据，请先采集'), '缺未采集提示');
   assert.ok(cli.includes('环比 '), '缺环比文案');
+});
+check('F20 日期明细逐日对齐上期并有汇总行', () => {
+  const now = new Date('2026-12-02T11:00:00+08:00');
+  const accounts = [
+    { id: 'fake_taobao_1', name: '测试甲店', platform: 'taobao', accountType: 'seller' },
+  ];
+  const d = dashMod.buildDailyDetail({ accounts, days: 7, now });
+  assert.equal(d.rows.length, 7, '近 7 天应是 7 行');
+  assert.equal(d.rows[0].date, '2026-11-25');
+  assert.equal(d.rows[0].prevDate, '2026-11-18', '上期按序号对齐（前移一个区间）');
+  assert.equal(d.rows[6].prevDate, '2026-11-24');
+  assert.equal(d.total.label, '本期汇总');
+  assert.ok(d.columns.length >= 8, '汇总列应覆盖经营总览指标');
+  assert.ok(d.columns.some((c) => c.id === 'salesRevenue'));
+  assert.ok(d.rows[0].cells.every((c) => 'deltaText' in c && 'deltaState' in c));
+});
+
+check('F21 明细路由与客户端接线', () => {
+  const routes = fs.readFileSync(path.join(root, 'lib/server/routes.mjs'), 'utf8');
+  assert.ok(routes.includes("p === '/detail'"), '缺 /detail 路由');
+  assert.ok(routes.includes('buildDailyDetail'), '路由没用 buildDailyDetail');
+  const cli = fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8');
+  for (const needle of ["['detail', '明细']", 'function detailBlock()', "'日期明细与同期对比'", "api('/detail?'"]) {
+    assert.ok(cli.includes(needle), '界面缺：' + needle);
+  }
+});
+
+check('F22 明细的上期缺失文案不冒充 0', () => {
+  const d = dashMod.buildDailyDetail({ accounts: [{ id: 'x', name: 'x', platform: 'pdd', accountType: 'seller' }], days: 7, now: new Date('2026-12-02T11:00:00+08:00') });
+  for (const r of d.rows) {
+    for (const c of r.cells) {
+      assert.equal(c.value, null, '没有产物应为 null');
+      assert.equal(c.valueText, '—');
+    }
+  }
 });
 console.log('pass=' + pass + ' fail=' + fail);
 if (fail) process.exit(1);

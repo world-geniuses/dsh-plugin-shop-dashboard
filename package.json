@@ -1,8 +1,8 @@
 {
   "name": "dsh-plugin-shop-dashboard",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "type": "module",
-  "description": "店铺数据看板：只读本地采集产物，按 Accio 口径给出店铺速览、经营贡献对比、四组指标卡与走势。",
+  "description": "店铺数据看板：只读本地采集产物，给出店铺速览、经营贡献对比、日期明细与同期对比、四组指标卡与走势。",
   "keywords": [
     "dsh-plugin",
     "dsh",
