@@ -387,5 +387,31 @@ check('F22 明细的上期缺失文案不冒充 0', () => {
     }
   }
 });
+check('F23 顶部并成一条导航栏', () => {
+  const cli = fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8');
+  assert.ok(cli.includes("className: 'sa-nav'"), '缺导航栏容器');
+  assert.ok(cli.includes("className: 'sa-navmain'"), '缺标题/店铺区');
+  assert.ok(cli.includes("className: 'sa-navtools'"), '缺工具区');
+  assert.ok(cli.includes("'.sa-nav{position:sticky"), '导航栏没有粘顶样式');
+  assert.ok(cli.includes('navBar,'), '渲染没用 navBar');
+});
+
+check('F24 弹层点空白与 Esc 都能收起', () => {
+  const cli = fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8');
+  assert.ok(cli.includes("document.addEventListener('mousedown'"), '缺点空白监听');
+  assert.ok(cli.includes("document.addEventListener('keydown'"), '缺键盘监听');
+  assert.ok(cli.includes("e.key === 'Escape'"), '缺 Esc 判断');
+  assert.ok(cli.includes("indexOf('sa-pop') >= 0"), '点弹层内部不该关');
+});
+
+check('F25 看板一次取数（不再分两批出现）', () => {
+  const cli = fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8');
+  assert.ok(cli.includes('Promise.all([dashReq, ovReq])'), '没有并行合并请求');
+  assert.ok(cli.includes('Object.assign({}, dash, { overview: ov })'), '没有把 overview 合并进同一份数据');
+  assert.equal(cli.includes("setOverview("), false, '不该再有独立 setOverview');
+  const ov = fs.readFileSync(path.join(root, 'lib/overview.mjs'), 'utf8');
+  const count = (ov.match(/buildDashboard\(/g) || []).length;
+  assert.equal(count, 1, 'buildShopOverview 每家店只该算一次（现在 buildDashboard 调用数=' + count + '）');
+});
 console.log('pass=' + pass + ' fail=' + fail);
 if (fail) process.exit(1);
