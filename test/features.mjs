@@ -434,5 +434,13 @@ check('F27 顶部与弹层不透明，胶囊有点击手感', () => {
   assert.ok(cli.includes('.sa-pill:active{transform:translateY(1px);}'), '胶囊缺按下反馈');
   assert.ok(cli.includes("className: 'sa-pillcaret'"), '胶囊缺下拉箭头');
 });
+check('F28 弹层标题行去掉，「收起」并进导航条', () => {
+  const cli = fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8');
+  assert.equal(cli.includes("h('div', { className: 'sa-dashbar' }"), false, '弹层不该再有自己的标题行');
+  assert.equal(cli.includes('店铺数据看板 · 近 7 天'), false, '弹层不该再写标题文案');
+  assert.ok(cli.includes('function DashboardPanel(props)'), '面板要能接收 props');
+  assert.ok(cli.includes("props && props.onClose ? h('button', { className: 'sa-btn', onClick: props.onClose }, '收起') : null"), '收起要并进导航条');
+  assert.ok(cli.includes('h(DashboardPanel, { onClose: function () { setOpen(false); } }))'), '弹层要传 onClose');
+});
 console.log('pass=' + pass + ' fail=' + fail);
 if (fail) process.exit(1);
