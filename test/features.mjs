@@ -422,5 +422,17 @@ check('F26 顶部两层布局，按钮改为无边框胶囊', () => {
   assert.ok(cli.includes("'.sa-navrow2{margin-top:8px;padding-top:8px;border-top:1px solid var(--sa-softer);}'"), '缺分隔线');
   assert.ok(cli.includes('@media (max-width:920px){.sa-nav .sa-seglabel{display:none;}}'), '窄屏没有隐藏小标题');
 });
+check('F27 顶部与弹层不透明，胶囊有点击手感', () => {
+  const cli = fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8');
+  assert.equal(cli.includes('var(--sa-bg,#fff0)'), false, '导航栏不能是透明底');
+  assert.ok(cli.includes("background:#fff;border-bottom:1px solid var(--sa-line)"), '导航栏缺少实色底');
+  assert.ok(cli.includes('@media (prefers-color-scheme:dark){.sa-nav{background:#1f2227;}}'), '导航栏缺深色底');
+  assert.ok(cli.includes('@media (prefers-color-scheme:dark){.sa-pop{background:#1f2227;}}'), '弹层缺深色底');
+  assert.ok(cli.includes('.sa-card,.sa-pop,.sa-dash,.sa-pill{--sa-line'), '胶囊拿不到主题变量');
+  assert.ok(cli.includes('border:1px solid var(--sa-line-strong);background:transparent;color:inherit;transition'), '胶囊缺描边');
+  assert.ok(cli.includes('.sa-pill:hover{background:var(--sa-soft);border-color:rgba(30,173,111,.55);}'), '胶囊缺悬停反馈');
+  assert.ok(cli.includes('.sa-pill:active{transform:translateY(1px);}'), '胶囊缺按下反馈');
+  assert.ok(cli.includes("className: 'sa-pillcaret'"), '胶囊缺下拉箭头');
+});
 console.log('pass=' + pass + ' fail=' + fail);
 if (fail) process.exit(1);
