@@ -281,5 +281,75 @@ check('F15 骨架尺寸与卡片一致', () => {
   }
   assert.ok(src.includes('body = skeletonGrid(SKEL_COUNTS[group]'), '载入态没有按当前分组铺骨架');
 });
+// ── v0.8.0：店铺速览 + 经营贡献对比 ───────────────────────────────────────────
+const overviewMod = await import(pathToFileURL(path.join(root, 'lib/overview.mjs')).href);
+
+check('F16 店铺速览列顺序与 Accio 一致', () => {
+  assert.deepEqual(overviewMod.SHOP_COLUMN_IDS, ['gmv', 'refund', 'spend', 'salesRevenue', 'aov', 'visitors', 'buyers', 'conversion']);
+  assert.deepEqual(overviewMod.CONTRIBUTION_IDS, ['visitors', 'gmv', 'spend', 'salesRevenue']);
+  assert.equal(overviewMod.PLATFORM_LABELS.pdd, '拼多多');
+});
+
+check('F17 按平台分组、缺数据的店标 missing', () => {
+  const accounts = [
+    { id: 'fake_taobao_1', name: '测试甲店', platform: 'taobao', accountType: 'seller' },
+    { id: 'fake_pdd_1', name: '测试乙店', platform: 'pdd', accountType: 'seller' },
+    { id: 'fake_buyer', name: '买家号', platform: 'douyin', accountType: 'buyer' },
+  ];
+  const ov = overviewMod.buildShopOverview({ accounts, days: 7, now: new Date('2026-12-02T10:00:00+08:00') });
+  assert.equal(ov.total, 2, '买家账号不该进速览');
+  assert.equal(ov.platforms.length, 2);
+  assert.deepEqual(ov.platforms.map((x) => x.id).sort(), ['pdd', 'taobao']);
+  for (const p of ov.platforms) {
+    assert.equal(p.count, p.stores.length);
+    for (const s of p.stores) {
+      assert.equal(s.cells.length, 8);
+      assert.ok(s.missing === true, '没有产物应标 missing');
+      assert.ok(s.cells.every((c) => c.value === null || c.value === undefined));
+    }
+  }
+  assert.equal(ov.range.days, 7);
+});
+
+check('F18 贡献对比给出占比，缺数据平台不参与分母', () => {
+  const fake = {
+    range: { start: '2026-11-26', end: '2026-12-02', days: 7 },
+    platforms: [
+      { id: 'taobao', label: '淘宝', count: 1, withData: 1, stores: [{ cells: [
+        { id: 'visitors', label: '访客数', type: 'number', value: 300 },
+        { id: 'gmv', label: '成交金额', type: 'money', value: 900 },
+        { id: 'spend', label: '推广花费', type: 'money', value: 100 },
+        { id: 'salesRevenue', label: '销售收入', type: 'money', value: 700 },
+      ] }] },
+      { id: 'pdd', label: '拼多多', count: 1, withData: 1, stores: [{ cells: [
+        { id: 'visitors', label: '访客数', type: 'number', value: 100 },
+        { id: 'gmv', label: '成交金额', type: 'money', value: 300 },
+        { id: 'spend', label: '推广花费', type: 'money', value: null },
+        { id: 'salesRevenue', label: '销售收入', type: 'money', value: 200 },
+      ] }] },
+    ],
+  };
+  const c = overviewMod.buildContribution(fake);
+  const tb = c.platforms.find((x) => x.id === 'taobao');
+  const pdd = c.platforms.find((x) => x.id === 'pdd');
+  assert.equal(tb.metrics.find((m) => m.id === 'gmv').share, 0.75);
+  assert.equal(pdd.metrics.find((m) => m.id === 'gmv').share, 0.25);
+  assert.equal(pdd.metrics.find((m) => m.id === 'spend').share, null, '空值不算 0');
+  const sum = c.platforms.reduce((acc, x) => acc + (x.metrics.find((m) => m.id === 'visitors').share || 0), 0);
+  assert.ok(Math.abs(sum - 1) < 1e-9, '占比应合计为 1');
+});
+
+check('F19 路由与界面都接上了速览/贡献对比', () => {
+  const routes = fs.readFileSync(path.join(root, 'lib/server/routes.mjs'), 'utf8');
+  assert.ok(routes.includes("p === '/overview'"), '缺 /overview 路由');
+  assert.ok(routes.includes('buildShopOverview'), '路由没用 buildShopOverview');
+  assert.ok(routes.includes("get('contribution') === '1'"), '缺贡献对比开关');
+  const cli = fs.readFileSync(path.join(root, 'lib/client.js'), 'utf8');
+  for (const needle of ['function shopsBlock()', 'function contribBlock()', "'店铺速览'", "'经营贡献对比'", "'sa-shoptable'", "'sa-barfill'", "api('/overview?'"]) {
+    assert.ok(cli.includes(needle), '界面缺：' + needle);
+  }
+  assert.ok(cli.includes('尚未采集数据，请先采集'), '缺未采集提示');
+  assert.ok(cli.includes('环比 '), '缺环比文案');
+});
 console.log('pass=' + pass + ' fail=' + fail);
 if (fail) process.exit(1);
